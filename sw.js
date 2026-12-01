@@ -1,0 +1,7 @@
+const CACHE='travel-shell-v3';
+const ASSETS=['./','./index.html','./style.css?v=3','./app.js?v=3','./v3.js?v=3','./phrases.js?v=3','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
+const CDN=['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js','https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'];
+const absolute=ASSETS.map(p=>new URL(p,self.registration.scope).href);
+self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(ASSETS);await Promise.allSettled(CDN.map(x=>c.add(x)));await self.skipWaiting()})()));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('travel-shell-')&&k!==CACHE)await caches.delete(k);await self.clients.claim()})()));
+self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET')return;const isNav=e.request.mode==='navigate'&&u.origin===self.location.origin&&u.pathname===new URL(self.registration.scope).pathname||e.request.mode==='navigate'&&u.href===new URL('./index.html',self.registration.scope).href;if(!isNav&&!absolute.includes(u.href)&&!CDN.includes(u.href))return;e.respondWith((async()=>{const c=await caches.open(CACHE);const hit=await c.match(isNav?new URL('./index.html',self.registration.scope).href:e.request);if(hit)return hit;try{const r=await fetch(e.request);if(r.ok)await c.put(e.request,r.clone());return r}catch{return Response.error()}})())});
